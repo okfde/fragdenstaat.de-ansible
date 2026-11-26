@@ -1,0 +1,121 @@
+---
+
+argument_specs:
+  # roles/libvirt/tasks/main.yml entry point
+  main:
+    options:
+      virt_guests_default_memory:
+        type: int
+        required: true
+        description: "default memory for new guests in mb. override in `virt_guests.[].memory`"
+
+      virt_guests_default_cpus:
+        type: int
+        required: true
+        description: "default nummber of cpus for new guests. override in `virt_guests.[].cpus`"
+
+      virt_zpool:
+        type: str
+        required: true
+        description: "name of the zfs storage pool to use for image and device storage"
+
+      virt_zpool_mount:
+        type: str
+        required: true
+        description: "mountpoint for the zfs pool"
+
+      virt_zpool_vdev:
+        type: str
+        required: true
+        description: "block device "
+
+      virt_bridge_default:
+        type: str
+        required: true
+        description: "name of the default NAT network for libvirt guests"
+
+      virt_bridge_vlan:
+        type: str
+        required: true
+        description: "name of the vlan network bridge"
+
+      virt_bridge_physical:
+        type: str
+        required: true
+        description: "name of the wan network bridge"
+
+      # Force download of current cloud image
+      virt_image_refresh:
+        type: bool
+        required: true
+        description: "wether to download a current ubuntu cloud image (will use cached otherwise)"
+
+      virt_ubuntu_image_version:
+        type: str
+        required: true
+        description: "version string of the ubuntu image to use for guest provisioning."
+
+      virt_guests:
+        type: "list"
+        elements: "dict"
+        required: true
+        description: "A list of guests vms."
+        options:
+          name:
+            type: "str"
+            required: true
+            description: "fqdn of the name as it will be defined in the inventory file"
+
+          cpus:
+            type: "str"
+            required: false
+            description: "Number of virtual CPUs."
+
+          memory:
+            type: "int"
+            required: false
+            description: "Amount of virtual memory"
+
+          disk_size:
+            type: "int"
+            required: true
+            description: "Size of root disk (mounted to /dev/vda inside the guest)"
+
+          state:
+            type: "str"
+            choices:
+              - "destroyed"
+              - "paused"
+              - "running"
+              - "shutdown"
+            required: false
+
+          autostart:
+            type: bool
+            required: false
+
+          additional_disks:
+            type: "list"
+            elements: "dict"
+            required: false
+            description: "List of additional devices to create."
+            options:
+              name:
+                type: "str"
+                required: true
+                description: "Name of the disk on the host (for example, 'data')"
+              size:
+                type: "int"
+                required: true
+                description: "size of the disk"
+              target:
+                type: "str"
+                required: true
+                description: "target device of the disk (i.e. vdb, vdc etc)"
+
+      virt_guests_delete:
+        type: "list"
+        elements: "str"
+        required: false
+        default: []
+        description: "A list of guest to delete."
