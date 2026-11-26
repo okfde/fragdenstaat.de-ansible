@@ -1,0 +1,61 @@
+---
+
+- name: Assert that guest is configured in inventory
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - guest.name in groups[inventory_hostname | split('.') | first]
+    fail_msg: |
+      New guest `{{ guest.name }}` shall be provisioned but `{{ guest.name }}` does not seem to exist in inventory.
+      Please add `{{ guest.name }}` to inventory file and make sure to assign it to the group `{{ inventory_hostname | split('.') | first }}`
+
+- name: Validate hostfacts for new guest
+  ansible.builtin.validate_argument_spec:
+    provided_arguments:
+      network_networks: "{{ hostvars[guest.name]['network_networks'] | default({}) }}"
+    argument_spec:
+      network_networks:
+        type: dict
+        retuired: true
+        options:
+          private:
+            type: dict
+            required: true
+            options:
+              address4:
+                type: "str"
+          public:
+            type: dict
+            required: false
+            options:
+              mac:
+                type: "str"
+                required: true
+              address4:
+                type: "str"
+                required: true
+              address6:
+                type: "str"
+                required: true
+              gateway4:
+                type: "str"
+                required: true
+              gateway6:
+                type: "str"
+                required: true
+
+- name: Assert we have a unique internal ipv4
+  ansible.builtin.assert:
+    quiet: true
+    that: >
+      hostvars[guest.name]['network_networks']['private']['address4'] | split('/') | first not in
+      (hostvars | dict2items | map(attribute='value') | selectattr('hostname','ne',guest.name) | map(attribute='host_data.site_ipv4'))
+    msg: |
+      Internal vlan IP address for `{{ guest.name }}` is already taken.
+
+- name: Generate mac addresses for internal networks
+  ansible.builtin.set_fact:
+    guest_mac_lan: "{{ '00' | community.general.random_mac(seed=guest.name) }}"
+    guest_mac_vlan: "{{ '02' | community.general.random_mac(seed=guest.name) }}"
+  delegate_to: "{{ guest.name }}"
+  delegate_facts: true
