@@ -1,6 +1,8 @@
-{% raw %}
 #!/bin/sh
 
+ICINGA_SLACK_WEBHOOK_URL="{{ icinga_slack_webhook }}"
+
+{% raw %}
 # Usage helper function
 usage() {
 cat << EOF
@@ -66,7 +68,6 @@ shift $((OPTIND-1))
 [ ! -z "$notificationComment" ] && [ -z "$notificationAuthor" ] && inputError "The author value cannot be empty, if the comment value was given."
 [ ! -z "$notificationAuthor" ] && [ -z "$notificationComment" ] && inputError "The comment value cannot be empty, if the author value was given."
 
-
 # Construct the notification title
 notificationTitle="[${notificationType}] ${notificationServiceDisplayName} on ${notificationHostDisplayName} is ${notificationState}!"
 
@@ -78,8 +79,6 @@ notificationMessage="${notificationMessage}\n\nhttps://cmk.zerschlagdenstaat.de/
 notificationMessage=$(echo "$notificationMessage")
 
 # Send the push notification
-{% endraw %}
-
 if [ ${notificationState} != "OK" && ${notificationState} != "PENDING" && ${notificationState} != "UNKNOWN" ]; then
 	notification_ping="<!here> "
 else {
@@ -87,10 +86,9 @@ else {
 }
 fi
 
-result=$(curl -w "\n%{http_code}" -X POST -H 'Content-type: application/json' --data "{\"text\":\"${notification_ping}${notificationTitle}\\n\\n${notificationMessage}\"}" {{ icinga_slack_webhook }})
+result=$(curl -w "\n%{http_code}" -X POST -H 'Content-type: application/json' --data "{\"text\":\"${notification_ping}${notificationTitle}\\n\\n${notificationMessage}\"}" "${ICINGA_SLACK_WEBHOOK_URL}")
 slackHttpCode=$(tail -n1 <<< "$result")
 slackResponse=$(sed '$ d' <<< "$result")
-{% raw %}
 logger "icinga2 has sent a slack notification"
 
 # If verbose output was requested

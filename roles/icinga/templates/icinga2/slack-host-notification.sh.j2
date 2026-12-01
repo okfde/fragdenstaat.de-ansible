@@ -1,6 +1,8 @@
-{% raw %}
 #!/bin/sh
 
+ICINGA_SLACK_WEBHOOK_URL="{{ icinga_slack_webhook }}"
+
+{% raw %}
 # Usage helper function
 usage() {
 cat << EOF
@@ -72,9 +74,7 @@ notificationMessage="${notificationMessage}\n\nhttps://cmk.zerschlagdenstaat.de/
 notificationMessage=$(echo "$notificationMessage")
 
 # Send the push notification
-{% endraw %}
-result=$(curl -w "\n%{http_code}" -X POST -H 'Content-type: application/json' --data "{\"text\":\"<!channel> ${notificationTitle}\\n\\n${notificationMessage}\"}" {{ icinga_slack_webhook }})
-{% raw %}
+result=$(curl -w "\n%{http_code}" -X POST -H 'Content-type: application/json' --data "{\"text\":\"<!channel> ${notificationTitle}\\n\\n${notificationMessage}\"}" "${ICINGA_SLACK_WEBHOOK_URL}")
 slackHttpCode=$(tail -n1 <<< "$result")
 slackResponse=$(sed '$ d' <<< "$result")
 
