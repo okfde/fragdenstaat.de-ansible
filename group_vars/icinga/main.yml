@@ -19,3 +19,7 @@ icinga2_apiuser_password: "{{ secret_icinga2_apiuser_password }}"
 icinga2_users: "{{ secret_icinga2_users }}"
 
 icinga_slack_webhook: "{{ secret_icinga_slack_webhook }}"
+
+# Icinga zammad plugin
+icinga2_zammad_url: "support.frag-den-staat.de"
+icinga2_zammad_token: "{{ secret_icinga2_zammad_token }}"

@@ -1,7 +1,7 @@
 #! /bin/bash
 
-domain="{{ zammad_url }}"
-token="{{ zammad_token }}"
+domain="{{ icinga2_zammad_url }}"
+token="{{ icinga2_zammad_token }}"
 
 result=$(curl --fail -s "https://${domain}/api/v1/monitoring/health_check?token=${token}")
 ret=$?
