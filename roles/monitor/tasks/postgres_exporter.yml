@@ -103,3 +103,4 @@
         proto: tcp
         from_ip: 192.168.100.5
         rule: allow
+        comment: "promtheus-postgres-exporter"

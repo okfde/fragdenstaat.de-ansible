@@ -83,6 +83,7 @@
     proto: tcp
     from_ip: 192.168.100.5
     rule: allow
+    comment: "prometheus-libvirt-exporter"
 
 - name: Reconcile prometheus scrape targets
   ansible.builtin.include_role:

@@ -13,6 +13,7 @@
     rule: allow
     port: "{{ base_ssh_port }}"
     proto: tcp
+    comment: ssh
 
 - name: Enable ufw/firewall
   community.general.ufw:

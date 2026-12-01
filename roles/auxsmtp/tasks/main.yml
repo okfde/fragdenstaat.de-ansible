@@ -86,6 +86,7 @@
     rule: allow
     port: "{{ item }}"
     proto: tcp
+    comment: "smtp ports"
   with_items:
     - smtp
     - ssmtp

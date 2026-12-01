@@ -82,6 +82,7 @@
     proto: tcp
     interface: wg0
     direction: in
+    comment: "imaps"
   with_items:
     - imaps
 
@@ -92,6 +93,7 @@
     proto: tcp
     from_ip: "{{ hostvars[item].host_data.global_ipv4 }}"
     direction: in
+    comment: "imaps from auxiliary host"
   with_items: "{{ groups['auxiliary'] }}"
 
 - name: configure imaps port in ufw from auxiliary host ipv6
@@ -101,6 +103,7 @@
     proto: tcp
     from_ip: "{{ hostvars[item].host_data.global_ipv6 }}"
     direction: in
+    comment: "imaps from auxiliary host"
   with_items: "{{ groups['auxiliary'] }}"
 
 - name: Ensure dovecot is started and enabled at boot.

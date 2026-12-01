@@ -66,6 +66,7 @@
     rule: allow
     port: "{{ item }}"
     proto: tcp
+    comment: "nginx"
   with_items:
     - http
     - https

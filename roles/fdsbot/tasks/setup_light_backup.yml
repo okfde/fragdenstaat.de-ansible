@@ -97,4 +97,5 @@
     port: "{{ fdsbot_backup_serve_port }}"
     to_ip: "{{ vpn_network }}{{ host_data.vpn_peer_id }}"
     proto: tcp
+    comment: "light backup server"
   when: "not 'tst.okfn.de' in inventory_hostname"

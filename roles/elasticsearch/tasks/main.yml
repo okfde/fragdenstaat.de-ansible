@@ -184,6 +184,7 @@
     to_ip: "{{ host_data.site_ipv4 }}"
     from_ip: "{{ hostvars[item].host_data.site_ipv4 }}"
     proto: tcp
+    comment: "elasticsearch (from app)"
   with_items: "{{ groups['app'] }}"
   when: "'site_ipv4' in host_data"
 
@@ -194,5 +195,6 @@
     to_ip: "{{ host_data.site_ipv4 }}"
     from_ip: "{{ hostvars[item].host_data.site_ipv4 }}"
     proto: tcp
+    comment: "elasticsearch (from worker)"
   with_items: "{{ groups['worker'] }}"
   when: "'site_ipv4' in host_data"
