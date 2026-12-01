@@ -28,9 +28,9 @@
   loop: "{{ groups['all'] }}"
 
 # TODO: Remove this hack
-- name: Fix zammad check
+- name: Fix icinga check for zammad
   ansible.builtin.lineinfile:
     path: "/etc/hosts"
-    line: "127.0.0.1 {{ zammad_url }}"
+    line: "127.0.0.1 {{ icinga2_zammad_url }}"
     state: present
   when: inventory_hostname in groups["auxiliary"]

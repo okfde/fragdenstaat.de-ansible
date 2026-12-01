@@ -7,7 +7,6 @@ https_domains:
   - ["support.frag-den-staat.de"]
   - ["inventar.frag-den-staat.de"]
 
-zammad_url: "support.frag-den-staat.de"
 zammad_db_password: "{{ secret_zammad_db_password }}"
 zammad_elasticsearch_password: "{{ secret_zammad_elasticsearch_password }}"
 zammad_s3_url: "{{ secret_zammad_s3_url }}"
