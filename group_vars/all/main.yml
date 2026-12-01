@@ -197,6 +197,7 @@ nginx_public_media:
     force_download: true
   - url: "/files/campaign-logos/"
   - url: "/files/froide_evidencecollection/"
+  - url: "/files/donationcampaigns/"
 
 nginx_public_privileged_media:
   - "/files/campaign/"
