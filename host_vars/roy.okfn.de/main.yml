@@ -15,6 +15,12 @@ host_data:
 sidecar: false
 prometheus_exporter:
   - node_exporter
+icinga:
+  vars:
+    - ssh_port = 2228
+    - procs_warning = 500
+    - procs_critical = 750
+    - node_exporter = 1
 
 virt_guests:
   - name: edge1.okfn.de
