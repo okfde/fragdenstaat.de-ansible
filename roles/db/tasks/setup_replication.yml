@@ -47,6 +47,7 @@
     to_ip: "{{ host_data.site_ipv4 }}"
     from_ip: "{{ hostvars[item].host_data.site_ipv4 }}"
     proto: tcp
+    comment: postgres replication
   with_items: "{{ groups['dbreplica'] }}"
 
 - name: Create replication slot if doesn't exist

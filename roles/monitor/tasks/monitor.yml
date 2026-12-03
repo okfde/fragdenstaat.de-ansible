@@ -34,6 +34,7 @@
     proto: udp
     from_ip: 192.168.100.0/24
     rule: allow
+    comment: "graylog"
 
 - name: Configure firewall for filebeat
   community.general.ufw:
@@ -42,6 +43,7 @@
     from_ip: 192.168.100.0/24
     to_ip: 192.168.100.5
     rule: allow
+    comment: "graylog filebeat"
 
 - name: Configure firewall for sidecar
   community.general.ufw:
@@ -50,6 +52,7 @@
     from_ip: 192.168.100.0/24
     to_ip: 192.168.100.5
     rule: allow
+    comment: "graylog sidecar"
 
 - name: Configure firewall for gelf http
   community.general.ufw:
@@ -58,6 +61,7 @@
     from_ip: 192.168.100.0/24
     to_ip: 192.168.100.5
     rule: allow
+    comment: "graylog gelf http"
 
 - name: Configure firewall for gelf udp
   community.general.ufw:
@@ -66,6 +70,7 @@
     from_ip: 192.168.100.0/24
     to_ip: 192.168.100.5
     rule: allow
+    comment: "graylog gelf udp"
 
 - name: Create prometheus directory
   ansible.builtin.file:

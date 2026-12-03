@@ -30,3 +30,4 @@
     port: "2049"
     from_ip: "{{ nfs_allow_from }}"
     rule: allow
+    comment: "nfs"

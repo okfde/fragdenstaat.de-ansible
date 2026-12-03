@@ -107,3 +107,4 @@
     rule: allow
     port: "{{ vpn_port }}"
     proto: udp
+    comment: wireguard
