@@ -1,7 +1,7 @@
-- name: set cn fact
-  ansible.builtin.set_fact: icinga_cn="{{ ansible_host }}"
-  tags:
-    - skip_ansible_lint
+---
+- name: Set cn fact
+  ansible.builtin.set_fact:
+    icinga_cn: "{{ ansible_facts['nodename'] }}"
 
 - name: Install icinga2
   ansible.builtin.apt:
