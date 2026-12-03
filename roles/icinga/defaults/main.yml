@@ -21,3 +21,5 @@
 #     pushover_api_token: apitoken
 #     pushover_user_key: userkey
 #     email: email
+
+icinga2_plugins_contrib: false

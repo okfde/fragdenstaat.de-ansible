@@ -3,26 +3,19 @@
   ansible.builtin.set_fact:
     icinga_cn: "{{ ansible_facts['nodename'] }}"
 
-- name: Install icinga2
+- name: Install icinga2 agent and default plugins
   ansible.builtin.apt:
-    name: icinga2
+    name:
+      - icinga2
+      - monitoring-plugins-basic
+      - monitoring-plugins-standard
     state: present
 
-- name: Install monitoring plugins basic
-  ansible.builtin.apt:
-    name: monitoring-plugins-basic
-    state: present
-
-- name: Install monitoring plugins standard
-  ansible.builtin.apt:
-    name: monitoring-plugins-standard
-    state: present
-
-- name: Install monitoring plugins contrib
+- name: Install icinga2 agent contrib plugin
   ansible.builtin.apt:
     name: monitoring-plugins-contrib
     state: present
-  when: ansible_distribution_version == "22.04"
+  when: icinga2_plugins_contrib is true
 
 - name: Check cert key
   ansible.builtin.stat:
