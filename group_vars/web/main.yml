@@ -28,6 +28,8 @@ nginx_cache_urls:
   - path: "/dokumente/258046-koalitionsvertrag-cdu-csu-spd-2025-entwurf/"
   - path: "/artikel/exklusiv/2026/04/der-fall-stephan-maninger/"
   - path: "/aktionen/afd-datenbank/"
+  - path: "/artikel/exklusiv/2026/12/weiterbildungsindustrie-am-arsch/"
+  - path: "/artikel/exklusiv/2026/12/wir-haben-unsere-eigenen-arbeitslosen-ausgebildet/"
 
 nginx_geo_blocked_countries:
   - CN
@@ -96,6 +98,8 @@ nginx_web_redirect_paths:
     path: "/artikel/exklusiv/2026/04/der-fall-stephan-maninger/"
   - from: "^/afd-datenbank/?"
     path: "/aktionen/afd-datenbank/"
+  - from: "^/arsch/?$"
+    path: "/artikel/exklusiv/2026/12/weiterbildungsindustrie-am-arsch/"
 
 nginx_web_cors_exceptions:
   - url: "/api/v1/campaigninformationobject"
