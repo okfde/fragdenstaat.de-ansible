@@ -105,3 +105,9 @@ edge1.okfn.de
 
 [guest:children]
 roy
+
+[podman:children]
+edge
+
+[edge]
+edge1.okfn.de

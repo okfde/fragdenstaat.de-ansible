@@ -1,0 +1,6 @@
+---
+
+traefik_version: "v3.8"
+
+traefik_service_present: true
+traefik_service_pass_host_header: true

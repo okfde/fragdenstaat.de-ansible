@@ -1,0 +1,22 @@
+---
+
+- name: Ensure podman is installed
+  ansible.builtin.apt:
+    pkg:
+      - podman
+      - aardvark-dns
+
+- name: Ensure podman auto update timer is enabled
+  ansible.builtin.systemd:
+    name: podman-auto-update.timer
+    enabled: true
+
+- name: Add subuid/subgid for 'containers' user
+  ansible.builtin.lineinfile:
+    path: "/etc/{{ item }}"
+    state: present
+    regexp: "^containers:.*"
+    line: "containers:600200000:65536"
+  loop:
+    - subuid
+    - subgid

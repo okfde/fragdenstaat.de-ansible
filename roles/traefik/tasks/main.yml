@@ -1,0 +1,105 @@
+---
+
+- name: Ensure podman is installed
+  ansible.builtin.apt:
+    pkg:
+      - podman
+      - aardvark-dns
+
+- name: Set up proxy network
+  containers.podman.podman_network:
+    name: "{{ traefik_proxy_network }}"
+    state: quadlet
+    quadlet_file_mode: "0444"
+    quadlet_options:
+      - "InterfaceName=p-{{ traefik_proxy_network }}"
+      - NetworkDeleteOnStop=true
+  notify:
+    - traefik systemd unit changed
+    - Restart proxy-network
+
+- name: Adjust firewall for DNS
+  community.general.ufw:
+    rule: allow
+    interface: "p-{{ traefik_proxy_network }}"
+    direction: in
+    to_port: '53'
+    comment: dns for podman proxy network
+  notify:
+    - traefik firewall changed
+
+- name: Adjust firewall for http(s)
+  community.general.ufw:
+    rule: allow
+    route: true
+    interface: "p-{{ traefik_proxy_network }}"
+    direction: "{{ item.1 }}"
+    proto: tcp
+    to_port: "{{ item.0 }}"
+    comment: traefik http(s)
+  notify:
+    - traefik firewall changed
+  loop: "{{ [80, 443] | product(['in', 'out']) | list }}"
+  loop_control:
+    label: "{{ item.1 }} on port {{ item.0 }}"
+
+- name: Pull container image
+  containers.podman.podman_image:
+    name: docker.io/library/traefik
+    tag: "{{ traefik_version }}"
+
+- name: Create traefik.container
+  containers.podman.podman_container:
+    name: traefik
+    image: "docker.io/library/traefik:{{ traefik_version }}"
+    ports:
+      - "80:80"
+      - "443:443"
+    command:
+      - "--providers.file.directory='/etc/traefik'"
+      - "--entryPoints.web.address=:80"
+      - "--entryPoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entryPoints.web.http.redirections.entryPoint.scheme=https"
+      - "--entryPoints.web.http.redirections.entryPoint.permanent=true"
+      - "--entryPoints.websecure.address=:443"
+      - "--entryPoints.websecure.http.tls=true"
+      - "--entryPoints.websecure.http.tls.certResolver=letsencrypt"
+      - "--certificatesResolvers.letsencrypt.acme.email=root@fragdenstaat.de"
+      - "--certificatesResolvers.letsencrypt.acme.tlsChallenge=true"
+      - "--certificatesResolvers.letsencrypt.acme.storage=/var/lib/traefik/acme.json"
+    labels:
+      app: traefik
+    state: quadlet
+    network:
+      - "{{ traefik_proxy_network }}.network"
+    volumes:
+      - /etc/traefik:/etc/traefik:ro
+      - /var/lib/traefik:/var/lib/traefik
+    cap_drop: all
+    cap_add: CAP_NET_BIND_SERVICE
+    quadlet_filename: traefik
+    quadlet_file_mode: '0444'
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pull=newer"
+      - |
+        [Service]
+        ConfigurationDirectory=traefik
+        ConfigurationDirectoryMode=0755
+        StateDirectory=traefik
+        StateDirectoryMode=0700
+      - |
+        [Install]
+        WantedBy=default.target
+  notify:
+    - traefik systemd unit changed
+    - Restart traefik
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure traefik is enabled and running
+  ansible.builtin.systemd:
+    name: traefik
+    state: started
+    enabled: true

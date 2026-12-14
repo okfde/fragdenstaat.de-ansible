@@ -1,0 +1,195 @@
+---
+
+- name: Create network
+  containers.podman.podman_network:
+    name: authentik
+    state: quadlet
+    quadlet_file_mode: '0444'
+    quadlet_options:
+      - InterfaceName=p-authentik
+      - NetworkDeleteOnStop=true
+      - |
+        [Unit]
+        PartOf=authentik.target
+  notify:
+    - authentik systemd unit changed
+    - Restart authentik.target
+
+- name: Adjust firewall
+  community.general.ufw:
+    rule: allow
+    interface: p-authentik
+    direction: in
+    to_port: '53'
+    comment: dns for podman authentik network
+  notify:
+    - authentik firewall changed
+
+- name: Provision secrets
+  containers.podman.podman_secret:
+    state: present
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+  loop:
+    - { name: pg_password, data: "{{ authentik_pg_password }}" }
+    - { name: authentik_secret_key, data: "{{ authentik_secret_key }}" }
+  no_log: true
+
+- name: Create named volume for postgres
+  containers.podman.podman_volume:
+    name: authentik-pg-data
+    state: quadlet
+  notify:
+    - authentik systemd unit changed
+
+- name: Ensure state directories for authentik exists
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ authentik_state_dir }}"
+    - "{{ authentik_config_dir }}"
+
+- name: Ensure state directories for authentik are populated
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+    owner: 1000 # authentik runs as 1000 inside of container
+    group: 1000
+  loop:
+    - "{{ authentik_state_dir }}/data"
+    - "{{ authentik_state_dir }}/certs"
+    - "{{ authentik_config_dir }}/templates"
+
+- name: Pull container images
+  containers.podman.podman_image:
+    name: "{{ item.image }}"
+    tag: "{{ item.label }}"
+  loop:
+    - { image: "{{ authentik_image }}", label: "{{ authentik_version }}" }
+    - { image: "{{ authentik_pg_image }}", label: "{{ authentik_pg_version }}" }
+  loop_control:
+    label: "{{ item.image }}:{{ item.label }}"
+
+- name: Create postgres container
+  containers.podman.podman_container:
+    name: authentik-postgres
+    image: "{{ authentik_pg_image }}:{{ authentik_pg_version }}"
+    sdnotify: healthy
+    healthcheck: "pg_isready -d authentik -U authentik"
+    healthcheck_interval: 30s
+    healthcheck_retries: 5
+    healthcheck_start_period: 20s
+    labels:
+      app: authentik-postgres
+    state: quadlet
+    network:
+      - authentik.network
+    volumes:
+      - "authentik-pg-data.volume:/var/lib/postgresql/data"
+    env:
+      POSTGRES_DB: "{{ authentik_pg_db }}"
+      POSTGRES_USER: "{{ authentik_pg_user }}"
+    secrets:
+      - "pg_password,type=env,target=POSTGRES_PASSWORD"
+    quadlet_filename: authentik-postgres
+    quadlet_file_mode: '0444'
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pull=newer"
+      - |
+        [Unit]
+        PartOf=authentik.target
+      - |
+        [Install]
+        WantedBy=authentik.target
+  notify:
+    - authentik systemd unit changed
+    - Restart authentik.target
+
+# We don't override AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS neither do we set ip range for
+# the podman network, because default trusted proxy matches with default podman ip ranger
+# https://docs.goauthentik.io/install-config/reverse-proxy/#trusted-proxy-networks
+- name: Create authentik containers
+  containers.podman.podman_container:
+    name: "authentik-{{ item }}"
+    image: "{{ authentik_image }}:{{ authentik_version }}"
+    command: "{{ item }}"
+    labels:
+      app: "authentik-{{ item }}"
+    state: quadlet
+    network:
+      - "{{ authentik_proxy_network }}.network"
+      - authentik.network
+    volumes:
+      - "{{ authentik_state_dir }}/data:/data"
+      - "{{ authentik_state_dir }}/certs:/certs"
+      - "{{ authentik_config_dir }}/templates:/templates"
+    env:
+      AUTHENTIK_POSTGRESQL__HOST: "authentik-postgres"
+      AUTHENTIK_POSTGRESQL__NAME: "{{ authentik_pg_db }}"
+      AUTHENTIK_POSTGRESQL__USER: "{{ authentik_pg_user }}"
+      AUTHENTIK_EMAIL__HOST: "{{ authentik_email_host }}"
+      AUTHENTIK_EMAIL__PORT: "{{ authentik_email_port }}"
+      AUTHENTIK_EMAIL__USE_TLS: false
+      AUTHENTIK_EMAIL__FROM: "{{ authentik_email_from }}"
+    secrets:
+      - "pg_password,type=env,target=AUTHENTIK_POSTGRESQL__PASSWORD"
+      - "authentik_secret_key,type=env,target=AUTHENTIK_SECRET_KEY"
+    ports:
+      - "{{ '127.0.0.1:9000:9000' if item == 'server' else '127.0.0.1:9001:9001' }}"
+    quadlet_filename: "authentik-{{ item }}"
+    quadlet_file_mode: '0444'
+    quadlet_options:
+      - "AutoUpdate=registry"
+      - "Pull=newer"
+      - |
+        [Unit]
+        After=authentik-postgres.container
+        BindsTo=authentik-postgres.container
+        PartOf=authentik.target
+      - |
+        [Install]
+        WantedBy=authentik.target
+  notify:
+    - authentik systemd unit changed
+    - "Restart authentik-{{ item }}"
+  loop:
+    - server
+    - worker
+  loop_control:
+    label: "authentik-{{ item }}"
+
+- name: Create authentik.target
+  ansible.builtin.template:
+    src: authentik.target.j2
+    dest: /etc/systemd/system/authentik.target
+    mode: "0644"
+    validate: systemd-analyze verify %s
+  notify:
+    - authentik systemd unit changed
+
+- name: flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure authentik is enabled and started
+  ansible.builtin.systemd:
+    name: authentik.target
+    state: started
+    enabled: true
+
+- name: Update reverse proxy configuration
+  ansible.builtin.include_role:
+    name: traefik
+    tasks_from: router
+    apply:
+      delegate_to: "{{ authentik_reverse_proxy }}"
+      tags: authentik_rewrite_proxy
+  vars:
+    traefik_service: authentik
+    traefik_service_host: "{{ authentik_host }}"
+    traefik_service_upstream_url: "http://authentik-server:9000"
+  tags:
+    - authentik_rewrite_proxy

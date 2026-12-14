@@ -1,0 +1,46 @@
+---
+argument_specs:
+  main:
+    options:
+      authentik_state_dir:
+        type: str
+        description: state directory to be mounted into authentik containers
+      authentik_config_dir:
+        type: str
+        description: config directory to be mounted into authentik containers
+      authentik_image:
+        type: str
+        description: fqdn of docker image
+        required: true
+      authentik_version:
+        type: str
+        description: image label
+        required: true
+      authentik_pg_image:
+        type: str
+        description: fqdn of docker image
+        required: true
+      authentik_pg_version:
+        type: str
+        description: image label
+        required: true
+      authentik_proxy_network:
+        type: str
+        description: podman network shared with traefik reverse proxy
+        required: true
+      authentik_pg_user:
+        type: str
+        description: postgres user
+        required: true
+      authentik_pg_db:
+        type: str
+        description: postgres database
+        required: true
+      authentik_pg_password:
+        type: str
+        description: postgres password
+        required: true
+      authentik_secret_key:
+        type: str
+        description: authentik secret key
+        required: true
