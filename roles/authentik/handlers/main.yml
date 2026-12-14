@@ -1,0 +1,30 @@
+---
+
+- name: "Authentik: Daemon reload"
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: authentik systemd unit changed
+
+- name: Restart authentik.target
+  ansible.builtin.systemd:
+    name: authentik.target
+    state: restarted
+
+# Reload podman network config for all containers to apply firewall rules
+# This handler must run _after_ restart of authentik-network/target but _before_
+# restarting authentik-server or authentik-worker
+- name: "Authentik: Reload podman networks"
+  ansible.builtin.command:
+    cmd: podman network reload --all
+  changed_when: true
+  listen: authentik firewall changed
+
+- name: Restart authentik-server
+  ansible.builtin.systemd:
+    name: authentik-server.service
+    state: restarted
+
+- name: Restart authentik-worker
+  ansible.builtin.systemd:
+    name: authentik-worker.service
+    state: restarted

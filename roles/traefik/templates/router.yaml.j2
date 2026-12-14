@@ -1,0 +1,13 @@
+{{ ansible_managed | comment }}
+http:
+  routers:
+    {{ traefik_service }}:
+      rule: "Host(`{{ traefik_service_host }}`)"
+      service: {{ traefik_service }}
+
+  services:
+    {{ traefik_service }}:
+      loadBalancer:
+        servers:
+          - url: "{{ traefik_service_upstream_url }}"
+        passHostHeader: {{ traefik_service_pass_host_header | lower }}

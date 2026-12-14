@@ -1,0 +1,11 @@
+---
+
+- name: podman managed services
+  hosts: podman
+  roles:
+    - role: traefik
+      tags: traefik
+      when: inventory_hostname in groups["edge"]
+    - role: authentik
+      tags: authentik
+      when: inventory_hostname in groups["edge"]

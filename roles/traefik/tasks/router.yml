@@ -1,0 +1,33 @@
+---
+# Reusable task, see README.md
+
+- name: Stat config directory
+  ansible.builtin.stat:
+    path: /etc/traefik
+  register: _etc_traefik
+
+- name: Assert config directory exists
+  ansible.builtin.assert:
+    that:
+      - _etc_traefik.stat is defined
+      - _etc_traefik.stat.exists is true
+      - _etc_traefik.stat.isdir is true
+    quiet: true
+    fail_msg: |
+      - Directory /etc/traefik does not exist.
+      - Is traefik provisioned on host?
+
+- name: Ensure router configuration is present
+  ansible.builtin.template:
+    src: router.yaml.j2
+    dest: "/etc/traefik/{{ traefik_service }}.yaml"
+    mode: "0444"
+  when:
+    - traefik_service_present is true
+
+- name: Ensure router configuration is absent
+  ansible.builtin.file:
+    path: "/etc/traefik/{{ traefik_service }}.yaml"
+    state: absent
+  when:
+    - traefik_service_present is false
