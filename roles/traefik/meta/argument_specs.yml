@@ -1,0 +1,34 @@
+---
+argument_specs:
+  main:
+    options:
+      traefik_proxy_network:
+        type: str
+        description: name of the podman network shared with proxied containers
+        required: true
+      traefik_version:
+        type: str
+        description: docker image label
+
+  router:
+    options:
+      traefik_service:
+        type: str
+        required: true
+        description: name of the service
+      traefik_service_host:
+        type: str
+        required: true
+        description: public url of the service
+      traefik_service_upstream_url:
+        type: str
+        required: true
+        description: internal upstream url of the service
+      traefik_service_present:
+        type: bool
+        required: false
+      traefik_service_pass_host_header:
+        type: bool
+        required: false
+        default: true
+        description: pass default host headers

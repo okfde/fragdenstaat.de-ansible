@@ -1,0 +1,22 @@
+---
+
+authentik_state_dir: "/var/lib/authentik"
+authentik_config_dir: "/etc/authentik"
+
+authentik_image: "ghcr.io/goauthentik/server"
+# TODO: track dependency
+authentik_version: "2026.11.0"
+authentik_pg_image: "docker.io/library/postgres"
+# TODO: track dependency
+authentik_pg_version: "16.16-alpine"
+
+authentik_pg_user: authentik
+authentik_pg_db: authentik
+
+authentik_host: auth.frag-den-staat.de
+
+authentik_email_from: authentik@frag-den-staat.de
+authentik_email_host: brooke
+authentik_email_port: 25
+
+authentik_reverse_proxy: edge1.okfn.de
