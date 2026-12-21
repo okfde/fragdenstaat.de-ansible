@@ -1,0 +1,8 @@
+---
+
+shared_proxy_network: proxy
+traefik_proxy_network: "{{ shared_proxy_network }}"
+authentik_proxy_network: "{{ shared_proxy_network }}"
+
+authentik_pg_password: "{{ secret_authentik_pg_password }}"
+authentik_secret_key: "{{ secret_authentik_secret_key }}"

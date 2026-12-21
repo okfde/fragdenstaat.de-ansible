@@ -1,0 +1,23 @@
+---
+- name: "Traefik: Daemon reload"
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: traefik systemd unit changed
+
+- name: Restart proxy-network
+  ansible.builtin.systemd:
+    name: "{{ traefik_proxy_network }}-network.service"
+    state: restarted
+
+# Reload podman network config for all containers to apply firewall rules
+# This handler must run _after_ restart of proxy-network
+- name: "Traefik: Reload podman networks"
+  ansible.builtin.command:
+    cmd: podman network reload --all
+  changed_when: true
+  listen: traefik firewall changed
+
+- name: Restart traefik
+  ansible.builtin.systemd:
+    name: traefik
+    state: restarted
