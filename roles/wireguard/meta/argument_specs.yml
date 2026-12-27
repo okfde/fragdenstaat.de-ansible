@@ -1,0 +1,15 @@
+---
+argument_specs:
+  main:
+    options:
+      vpn_port:
+        type: int
+        required: true
+
+      vpn_network_subnet:
+        type: str
+        required: true
+
+      vpn_networkv6_subnet:
+        type: str
+        required: true

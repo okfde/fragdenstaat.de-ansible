@@ -1,8 +1,8 @@
 [Interface]
-Address = {{ vpn_network }}{{ hostvars[inventory_hostname].host_data.vpn_peer_id }}/32
-Address = {{ vpn_networkv6 }}{{ '%0x' % hostvars[inventory_hostname].host_data.vpn_peer_id }}/128
+Address = {{ vpn_network }}{{ host_data.vpn_peer_id }}/32
+Address = {{ vpn_networkv6 }}{{ '%0x' % host_data.vpn_peer_id }}/128
 ListenPort = {{ vpn_port }}
-PrivateKey = {{ var_privatekey.stdout }}
+PrivateKey = {{ _wg_privatekey.content | trim }}
 PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o {{ wireguard_physical_interface }} -j MASQUERADE; ip6tables -A FORWARD -i %i -j ACCEPT; ip6tables -t nat -A POSTROUTING -o {{ wireguard_physical_interface }} -j MASQUERADE
 PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o {{ wireguard_physical_interface }} -j MASQUERADE; ip6tables -D FORWARD -i %i -j ACCEPT; ip6tables -t nat -D POSTROUTING -o {{ wireguard_physical_interface }} -j MASQUERADE
 
