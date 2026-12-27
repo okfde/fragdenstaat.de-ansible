@@ -1,5 +1,5 @@
 [Interface]
-# {{ client_name }}
+# {{ wireguard_client_name }}
 PrivateKey = {{ private_key.stdout }}
 Address = {{ vpn_network }}{{ peer_id | int }}/32, {{ vpn_networkv6 }}{{ '%0x' % (peer_id | int) }}/128
 
@@ -12,7 +12,7 @@ Address = {{ vpn_network }}{{ peer_id | int }}/32, {{ vpn_networkv6 }}{{ '%0x' %
 #PreDown = ip rule del not fwmark 55999 table 55999
 
 {% for host in groups['vpn'] %}
-{% if not server or host in server %}
+{% if wireguard_client_endpoints | length == 0 or host in wireguard_client_endpoints %}
 [Peer]
 #{{ host }}
 PublicKey = {{ hostvars[host].host_data.wg_publickey }}
