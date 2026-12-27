@@ -1,0 +1,68 @@
+---
+argument_specs:
+  main:
+    options:
+      vpn_port:
+        type: int
+        required: true
+
+      vpn_network_subnet:
+        type: str
+        required: true
+
+      vpn_networkv6_subnet:
+        type: str
+        required: true
+
+  client:
+    options:
+
+      wireguard_client_name:
+        type: str
+        required: true
+        description: name of the wireguard client
+
+      wireguard_client_endpoints:
+        type: list
+        elements: str
+        required: true
+        description: name of the wireguard client
+
+      wireguard_client_groups:
+        type: list
+        elements: dict
+        options:
+
+          name:
+            type: str
+            required: true
+
+          group:
+            type: str
+            required: true
+
+          peers:
+            type: list
+            required: true
+            elements: dict
+
+            options:
+              name:
+                type: str
+                required: true
+                description: name of the wireguard peer
+
+              publickey:
+                type: str
+                required: true
+                description: public key of the wireguard peer
+
+              server:
+                type: list
+                elements: str
+                required: false
+                description: list of servers the wireguard peer is limited to access
+
+              peer_id:
+                type: int
+                required: true

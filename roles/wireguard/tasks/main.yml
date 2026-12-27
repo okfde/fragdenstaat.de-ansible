@@ -16,10 +16,7 @@
   ansible.builtin.apt:
     name:
       - wireguard
-    state: present
     update_cache: true
-  retries: 3
-  delay: 10
 
 - name: Enable IPv4 traffic forwarding
   ansible.posix.sysctl:
@@ -29,56 +26,52 @@
     state: present
     reload: true
 
-- name: Enable IPv4 forwarding continued
-  ansible.builtin.command:
-    cmd: echo 1 > /proc/sys/net/ipv4/ip_forward
-  changed_when: false
-
-- name: Check if wg0-server.conf already exists
-  ansible.builtin.stat:
-    path: /etc/wireguard/wg0.conf
-  register: wg0_conf
-
-- name: Create /etc/wireguard/keys directory
+- name: Create wireguard directories
   ansible.builtin.file:
-    path: /etc/wireguard/keys
+    path: "{{ item }}"
     state: directory
-    mode: "0755"
-  when: wg0_conf is not defined or not wg0_conf.stat.exists
+    mode: "0700"
+    owner: root
+    group: root
+  loop:
+    - /etc/wireguard
+    - /etc/wireguard/keys
 
-- name: Generate private and public keys for the server
+- name: Generate private key for the server
   ansible.builtin.shell:
     cmd: |
-      set -o pipefail
       umask 077
-      wg genkey | tee privatekey | wg pubkey > server.public
+      wg genkey > privatekey
     executable: /bin/bash
-  args:
     chdir: /etc/wireguard/keys
-  register: key_files
-  when: wg0_conf is not defined or not wg0_conf.stat.exists
-  changed_when: false
+    creates: /etc/wireguard/keys/privatekey
+  no_log: true
 
-- name: cat privatekey => var_privatekey
-  ansible.builtin.command:
-    cmd: "cat privatekey"
-  register: var_privatekey
-  args:
-    chdir: /etc/wireguard/keys
-  changed_when: false
-  check_mode: false
+- name: Check if private key exists # in case we run check mode
+  ansible.builtin.stat:
+    path: /etc/wireguard/keys/privatekey
+  register: _wg_privatekey_stat
 
-- name: cat server.public => var_publickey
+- name: Slurp privatekey
+  ansible.builtin.slurp:
+    src: "/etc/wireguard/keys/privatekey"
+    armor: false
+  register: _wg_privatekey
+  when: _wg_privatekey_stat.stat.exists
+
+- name: Retrieve public key
   ansible.builtin.command:
-    cmd: "cat server.public"
-  register: var_publickey
-  args:
-    chdir: /etc/wireguard/keys
+    cmd: "wg pubkey"
+    stdin: "{{ _wg_privatekey.content }}"
   changed_when: false
-  check_mode: false
+  check_mode: true
+  no_log: true
+  register: _wg_publickey
+  when: _wg_privatekey_stat.stat.exists
 
 - name: Add vars vpn client
   ansible.builtin.include_vars: ../env_vars/vpnclients.yml
+  no_log: true
 
 - name: Generate server config
   ansible.builtin.template:
@@ -87,20 +80,21 @@
     owner: root
     group: root
     mode: "0600"
-  when: "'stdout' in var_privatekey and var_privatekey.stdout | length > 0"
+  when: _wg_privatekey_stat.stat.exists
   notify:
     - restart wireguard
 
 - name: Print server public key
   ansible.builtin.debug:
-    var: var_publickey
-  when: not ansible_check_mode
+    var: _wg_publickey.stdout
+  when: _wg_privatekey_stat.stat.exists
 
 - name: Enable wireguard interface
   ansible.builtin.systemd:
     name: wg-quick@wg0
     enabled: true
     state: started
+  when: _wg_privatekey_stat.stat.exists
 
 - name: Allow wireguard
   community.general.ufw:

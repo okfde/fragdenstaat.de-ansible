@@ -2,4 +2,4 @@
 # defaults file for wireguard_role
 
 # Declare the VPN server port
-vpn_port: '51820'
+vpn_port: 51820

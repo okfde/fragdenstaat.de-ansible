@@ -1,19 +1,24 @@
 ---
 
 vpn_clientgroups:
-{% for clientgroup in vpn_clientgroups %}  - name: {{ clientgroup.name }}
-    group: {{ clientgroup.group }}
+{% for clientgroup in vpn_clientgroups %}
+  - name: {{ clientgroup.name | tojson }}
+    group: {{ clientgroup.group | tojson }}
     peers:
-{% for peer in clientgroup.peers %}      - name: {{ peer.name }}
-        publickey: {{ peer.publickey }}
-        peer_id: {{ peer.peer_id }}
+{% for peer in clientgroup.peers %}
+      - name: {{ peer.name | tojson }}
+        publickey: {{ peer.publickey | tojson }}
+        peer_id: {{ peer.peer_id | int }}
 {% if "server" in peer %}
-        server: {{ peer.server }}
+        server: {{ peer.server | tojson }}
 {% endif %}
-{% endfor %}{% if clientgroup.group == "vpn" %}      - name: {{ client_name }}
-        publickey: {{ public_key.stdout }}
+{% endfor %}
+{% if clientgroup.group == "vpn" %}
+      - name: {{ wireguard_client_name | tojson }}
+        publickey: {{ public_key.stdout | tojson }}
         peer_id: {{ peer_id | int }}
-{% if server %}
-        server: {{ server }}
+{% if wireguard_client_endpoints is defined and wireguard_client_endpoints | length > 0 %}
+        server: {{ wireguard_client_endpoints | tojson }}
 {% endif %}
-{% endif %}{% endfor %}
+{% endif %}
+{% endfor %}
